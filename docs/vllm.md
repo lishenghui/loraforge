@@ -194,7 +194,7 @@ pattern-aware loader, freezes fleet content hashes, creates per-slice compact B,
 and connects native activation/deactivation to fixed-address rank/offset tables.
 Native dummy profiling adapters use disabled compact metadata. Different adapter
 content under a frozen identity is rejected. TP/sharding, non-BF16 and auxiliary
-LoRA streams are unsupported.
+LoRA streams are unsupported. Native rank capacity above 256 is rejected.
 
 Framework execution uses `CompactBStore.ordered_view()`: native pool ordering
 also orders compact bindings, device metadata and graph replay. The model manager
@@ -219,3 +219,10 @@ compact buffers, graph execution, slot reload and zero cadence violations.
 These checks do not override the earlier strict logprob diagnostic failure or
 establish complete serving numerical parity. The two-engine HTTP smoke and
 140-point sweep are separate acceptance gates; throughput results are pending.
+
+Revision `222424a` keeps the bounded shrink token count dynamic, avoiding a new
+Triton compilation for every prefill length. All six L40S bridge tests passed
+again in job `7546233`. A colocated HTTP trial completed the requests for three
+arms but failed its post-measurement GPU factor-check allocation. The external
+probe now compares factors on CPU, and four-arm HTTP acceptance is being rerun;
+that failed attempt is not accepted benchmark data.
