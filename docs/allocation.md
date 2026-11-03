@@ -1,6 +1,6 @@
 # Budget allocation
 
-Both planners run on CPU without tensor or serving dependencies. They consume
+The planners run on CPU without tensor or serving dependencies. They consume
 caller-supplied spectra or calibration curves; they do not measure task quality.
 
 ## Spectral directions
@@ -11,6 +11,40 @@ summing exactly to the integer budget. Spectra must be descending, finite and
 nonnegative. Ties use item name and direction index. `min_rank` reserves a prefix
 for every item. The PEFT compression API's `budget=` workflow uses this planner
 with `min_rank=1`; see [PEFT](peft.md).
+
+## Parameter budgets and per-module floors
+
+`allocate_parameter_budget(spectra, costs, budget, min_ranks=None)` implements
+the paper's cost-aware greedy prefix policy. Supply effective singular values
+(including the absolute LoRA scale) and `costs[name] = input_width + output_width`.
+Names should contain both adapter and module identifiers for a fleet-wide plan.
+The planner reserves the supplied per-module floors, then scans positive-energy
+directions by decreasing squared singular value per parameter. A candidate is
+admitted only when it is the next prefix direction and fits the remaining budget.
+Ties use name and direction index. Unequal costs make this a heuristic, not an
+exact integer optimum; unused budget is reported by subtracting the selected
+cost from the requested budget. Zero-energy directions above the floors are
+not selected. Inputs must have finite squared singular values.
+
+For the paper's rank-floored 1/12 configuration:
+
+```python
+from loraforge.compression import allocate_parameter_budget
+
+spectra = {"adapter_a/layer0": [8, 4, 2], "adapter_b/layer0": [6, 3]}
+costs = {"adapter_a/layer0": 12, "adapter_b/layer0": 8}
+uniform = {name: max(1, len(values) // 12) for name, values in spectra.items()}
+floors = {name: max(1, (rank + 1) // 2) for name, rank in uniform.items()}
+budget = sum(costs[name] * rank for name, rank in uniform.items())
+ranks = allocate_parameter_budget(spectra, costs, budget, min_ranks=floors)
+selected_parameters = sum(costs[name] * rank for name, rank in ranks.items())
+```
+
+This planner consumes full original-rank spectra. It does not reconstruct
+directions already discarded by an older compression export. Spectra acquisition
+and factor export still use the separate FlashTSQR compression API; this function
+does not replace the PEFT workflow's existing equal-cost `budget=` semantics.
+Per-model fleets must be planned independently when reproducing the paper.
 
 ## Quality curves and heterogeneous costs
 

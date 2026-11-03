@@ -14,6 +14,29 @@ is outside this baseline and must be recorded explicitly if later selected.
 
 ## Code import ledger
 
+### Cost-aware spectral allocation for Figure 12
+
+The selection loop in `compression/parameter_allocation.py` adapts Shenghui Li's
+`tools/llm_fleet/experiments/qwen50_serving_20261026/allocate.py` from probe commit
+`5fd6ae060d106066b306959f9a34b726a281ef4c` under Apache-2.0. Source SHA256:
+`420a8a8e811ab1ba184e8d54b16ee0b7789c49bd30b9aa9b6d4e46c5714b8682`.
+Only the parameter-cost selection algorithm is extracted. No experiment tree,
+model factors, results, I/O paths or PyTorch dependency is copied.
+
+The source initializes every rank to one; the library accepts explicit
+per-module floors to implement the paper's `max(1, ceil(uniform_rank / 2))`
+configuration. Validation rejects malformed costs, spectra, floors and
+infeasible budgets. Names give deterministic ties. The original single sorted
+scan, prefix requirement, positive-energy selection and budget inequality are
+preserved. Unlike the equal-cost planner, this is a greedy heuristic and may
+leave budget unused. The public API, validation and tests are new code.
+
+The floor policy is specified in Section 3's allocation description in
+`lishenghui/probe_paper` commit `c07bfa13858b411480743557567cd4da790c2347`,
+`main.tex` (the `sec:allocation` section). The public Llama35 archive at revision
+`d3088475550732ff2b89f04fb331ef0bb78661d6` contains older compressed factors
+below this floor and is not established as Figure 12's compressed asset set.
+
 ### FlashTSQR tensor extraction
 
 Source: `lishenghui/probe` commit

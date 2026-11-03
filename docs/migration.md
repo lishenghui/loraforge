@@ -178,3 +178,21 @@ contracts, commands, references and the pending hardware gate. Compact B
 ownership, vLLM rank-aware loading/eviction, framework custom-op registration,
 four-decode-step scheduling and the full Figure 12 benchmark remain pending.
 The existing padded vLLM integration is unchanged.
+
+Figure 12 asset preparation also exposed a planning gap: equal-cost direction
+budgets do not implement the paper's heterogeneous A+B parameter budget.
+`allocate_parameter_budget` now provides the cost-aware prefix heuristic with
+per-module minimum ranks. It runs entirely on CPU; see [allocation](allocation.md)
+and the source ledger. This does not by itself provide a fleet export command
+or complete the serving integration. Original full-rank factors are required
+to regenerate the paper's rank-floored exports.
+
+Validation for this CPU planner: 108 tests passed; 89 GPU cases skipped on the
+login node. Ruff and wheel/sdist builds passed. Independent wheel and rebuilt
+sdist installations each passed 53 dependency-free tests (6 optional-dependency
+modules skipped). Applying the planner to all 7,840 archived Llama35 module
+spectra with the historical rank-one floor reproduced every archived rank and
+the exact 398,457,856-parameter cost. Applying the paper's half-uniform floor to
+those same spectra selected 398,454,784 parameters within the 398,458,880 budget.
+These are CPU allocation checks using historical spectra, not new compression
+or serving results. No PR has been created for this reproduction work.
