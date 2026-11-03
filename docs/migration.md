@@ -196,3 +196,12 @@ the exact 398,457,856-parameter cost. Applying the paper's half-uniform floor to
 those same spectra selected 398,454,784 parameters within the 398,458,880 budget.
 These are CPU allocation checks using historical spectra, not new compression
 or serving results. No PR has been created for this reproduction work.
+
+The 85 frozen original adapters were subsequently downloaded into a separate
+run directory and checked against their config/weight hashes. Real file loading
+found five Qwen configurations with inactive newer PEFT fields or null
+`fan_in_fan_out`. The validator now accepts only these inactive encodings;
+active variants and true transposed layouts remain rejected. All 85 originals
+then passed CPU loading. The complete suite passed 130 tests, with 89 GPU skips;
+the two real-PEFT compatibility roundtrips emitted expected older-PEFT warnings
+about ignored inactive newer fields. GPU numerical behavior was not changed.
