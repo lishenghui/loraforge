@@ -432,3 +432,12 @@ API reference pages now include both families. Numerical function bodies and
 kernel sources are unchanged from their extracted, GPU-validated versions;
 source comparisons are recorded with the L40S validation. No full-model vLLM,
 RowExpand serving-throughput or untested-device claim is added.
+
+### Inactive PEFT fields in serving adapters
+
+Real file loading of 85 hash-checked Figure 12 original adapters found five Qwen
+configurations with inactive newer PEFT fields or null `fan_in_fan_out`. The
+validator now accepts only these inactive encodings; active variants and true
+transposed layouts remain rejected. All 85 originals then passed CPU loading.
+The two real-PEFT compatibility roundtrips emit expected older-PEFT warnings
+about ignored inactive newer fields. GPU numerical behavior was not changed.
