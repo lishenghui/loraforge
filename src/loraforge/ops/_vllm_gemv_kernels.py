@@ -79,13 +79,21 @@ def _expand_kernel(
     offs_n = nb * BLOCK_N + tl.arange(0, BLOCK_N)
     mr = offs_r < R
     mn = offs_n < N
-    v = tl.load(v_ptr + t * svm + offs_r, mask=mr, other=0.0)
+    # Native vLLM converts the FP32 shrink buffer to B's dtype before its dot.
+    v = (
+        tl.load(v_ptr + t * svm + offs_r, mask=mr, other=0.0)
+        .to(b_ptr.dtype.element_ty)
+        .to(tl.float32)
+    )
     b = tl.load(
         b_ptr + g * sbg + offs_n[:, None] * sbn + offs_r[None, :],
         mask=mn[:, None] & mr[None, :],
         other=0.0,
     )
+    # It also rounds the delta before adding the base projection. Rounding
+    # only at the final store changes cancellation and full-model logprobs.
     o = tl.sum(b.to(tl.float32) * v[None, :], axis=1)
+    o = o.to(b_ptr.dtype.element_ty).to(tl.float32)
     yp = y_ptr + t * sym + y_off + offs_n
     if ADD:
         o = o + tl.load(yp, mask=mn, other=0.0).to(tl.float32)

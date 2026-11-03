@@ -664,7 +664,7 @@ Destinations: `ops/_vllm_gemv_kernels.py` retains the shrink/expand mathematical
 kernels; `ops/vllm_gemv.py` provides lazy validated launchers; `integrations/vllm.py`
 adapts the reference linear-method replacement. Native slot layouts, FP32
 intermediates, split-K atomic accumulation and the tokens/active-count heuristic
-are retained. Wrappers add device guarding, input validation and lazy imports.
+were retained in the initial extraction. Wrappers add device guarding, input validation and lazy imports.
 Registration is explicit, version-gated, repeatable and conflict-aware. An
 opaque `torch.library.custom_op` declares the output mutation and fake behavior.
 Prefill and unspecialized execution retain the original framework method.
@@ -673,6 +673,16 @@ This code intentionally lives separately from SGLang's packed-slice operators;
 the two layouts and intermediate rounding contracts differ. No code on the
 concurrently developed SGLang branch is modified. See [vllm.md](vllm.md) for
 activation, validation scope and numerical limitations.
+
+The subsequent full-model rounding fix deliberately changes the source GEMV's
+precision behavior. Inspection of vLLM 0.26.0's
+`vllm/lora/ops/triton_ops/kernel_utils.py` (`mm_k`, `do_expand_kernel`) establishes
+two native rounding points: cast the shrink input to B's dtype, then cast the
+accumulated delta to B's dtype before base addition. The maintained GEMV now
+uses those same boundaries; no vLLM kernel implementation was copied. Four new
+exact cancellation tests cover both boundaries in FP16 and BF16. This corrects
+the real-model logprob regression documented in [vllm.md](vllm.md), while retaining
+FP32 accumulation and the original split-K reduction policy.
 
 ### Retained-rank row operators
 

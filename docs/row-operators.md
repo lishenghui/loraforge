@@ -45,8 +45,9 @@ For `row_shrink(x, a, output, slots, ranks, num_slices=S, max_rank=K)`:
   into strictly increasing slices, beginning at zero and ending at output width.
 - `scales[g]` is a finite FP32 multiplier. RowExpand reduces B @ Z in FP32,
   scales the delta, rounds it to BF16, adds the base output and rounds to BF16
-  again. This preserves the source convention and differs from the existing
-  vLLM GEMV's FP32 intermediate convention. Scaling must be applied exactly once;
+  again. This preserves the source convention. The padded vLLM GEMV stores its
+  shrink buffer in FP32 and rounds when reading it for expansion; it applies
+  its explicit scale during shrink. Scaling must be applied exactly once;
   a loader that folds scaling into B must supply unit scales.
 
 The kernel loads each B row into registers once per token segment and stages
