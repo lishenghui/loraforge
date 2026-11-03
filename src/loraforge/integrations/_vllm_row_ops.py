@@ -19,7 +19,7 @@ def _bounded_shrink(
     counts,
     starts,
     ids,
-    M: tl.constexpr,
+    M,
     CAP: tl.constexpr,
     WIDTH: tl.constexpr,
     A_SLOT: tl.constexpr,

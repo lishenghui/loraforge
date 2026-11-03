@@ -263,6 +263,8 @@ def install_vllm_rows(
         install_vllm_adapter_loader()
 
         def create(self):
+            if self.lora_config.max_lora_rank > 256:
+                raise ValueError("retained-rank bridge requires rank capacity <=256")
             originals["_create_lora_modules"](self)
             if (
                 self.lora_config.lora_dtype != torch.bfloat16
