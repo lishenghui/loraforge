@@ -48,24 +48,16 @@ def _operator():
         if no_lora.item() or x.shape[0] == 0:
             return
         from vllm.lora.ops.triton_ops.lora_expand_op import _lora_expand
-        from vllm.lora.ops.triton_ops.lora_shrink_op import _lora_shrink
-        from vllm.lora.ops.triton_ops.utils import _get_lora_a_ptr, _get_lora_b_ptr
+        from vllm.lora.ops.triton_ops.utils import _get_lora_b_ptr
 
-        from ._vllm_row_ops import segments
+        from ._vllm_row_ops import bounded_shrink, segments
 
         # The native CPU specialization flags fix graph launch dimensions;
         # routing, ranks and offsets remain device tensors across slot reuse.
         with torch.cuda.device(x.device):
-            # Initialize vLLM's pointer/stride cache from the contiguous native
-            # pools. Rank-prefix views retain these exact physical strides;
-            # their smaller logical N/K then bounds native kernel work without
-            # copying weights or replacing the native kernels.
-            _get_lora_a_ptr([a], x.device)
-            _get_lora_b_ptr([b], offset, x.device)
             meta = (routes, sorted_tokens, counts, starts, ids, no_lora, active)
             indptr, segslots, nsegments = segments(counts, starts, ids, x.shape[0])
             width = b.shape[-2]
-            group_ranks = ranks[ids.clamp_min(0).long()]
 
             def compact(z, live):
                 row_expand(
@@ -83,38 +75,39 @@ def _operator():
                     segment_count=nsegments,
                 )
 
-            if row_decode:
-                supported = torch.where(ranks <= 64, ranks, 0)
+            if not row_decode or any(bucket > 64 for bucket in buckets):
+                fp32 = torch.empty(
+                    (1, x.shape[0], a.shape[-2]), dtype=torch.float32, device=x.device
+                )
+                bounded_shrink(x, a, fp32, meta, ranks, row_decode)
+                z = fp32[0].to(x.dtype)
+            else:
                 z = torch.empty(
                     (x.shape[0], a.shape[-2]), dtype=x.dtype, device=x.device
                 )
+            if row_decode and any(bucket <= 64 for bucket in buckets):
+                supported = torch.where(ranks <= 64, ranks, 0)
                 row_shrink(
                     x, a.squeeze(1), z, routes, supported, max_rank=min(64, a.shape[-2])
                 )
-                compact(z, supported)
-            for bucket in buckets:
-                if row_decode and bucket <= 64:
-                    continue
-                low = bucket // 2 if bucket > 1 else 0
-                selected = (group_ranks > low) & (group_ranks <= bucket) & (ids >= 0)
-                filtered = torch.where(selected, ids, -1)
-                group_meta = (*meta[:4], filtered, no_lora, active)
-                z = torch.empty(
-                    (1, x.shape[0], bucket), dtype=torch.float32, device=x.device
+            if any(bucket <= expand_limit for bucket in buckets):
+                live = torch.where(ranks <= expand_limit, ranks, 0)
+                compact(z, live)
+            if any(bucket > expand_limit for bucket in buckets):
+                group_ranks = ranks[ids.clamp_min(0).long()]
+                filtered = torch.where(
+                    (group_ranks > expand_limit) & (ids >= 0), ids, -1
                 )
-                _lora_shrink(x, [a[..., :bucket, :]], z, *group_meta, 1.0)
-                if bucket <= expand_limit:
-                    live = torch.where((ranks > low) & (ranks <= bucket), ranks, 0)
-                    compact(z[0].to(x.dtype), live)
-                else:
-                    _lora_expand(
-                        z,
-                        [b[..., :bucket]],
-                        y,
-                        *group_meta,
-                        offset_start=offset,
-                        add_inputs=True,
-                    )
+                group_meta = (*meta[:4], filtered, no_lora, active)
+                _get_lora_b_ptr([b], offset, x.device)
+                _lora_expand(
+                    z.unsqueeze(0),
+                    [b],
+                    y,
+                    *group_meta,
+                    offset_start=offset,
+                    add_inputs=True,
+                )
 
     @linear.register_fake
     def fake(*args, **kwargs):
