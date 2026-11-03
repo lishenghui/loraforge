@@ -210,9 +210,10 @@ precision behavior. Inspection of vLLM 0.26.0's
 two native rounding points: cast the shrink input to B's dtype, then cast the
 accumulated delta to B's dtype before base addition. The maintained GEMV now
 uses those same boundaries; no vLLM kernel implementation was copied. Four new
-exact cancellation tests cover both boundaries in FP16 and BF16. This corrects
-the real-model logprob regression documented in [vllm.md](vllm.md), while retaining
-FP32 accumulation and the original split-K reduction policy.
+exact cancellation tests cover both boundaries in FP16 and BF16. This addresses
+the rounding mismatch exposed by the smoke documented in [vllm.md](vllm.md),
+while retaining FP32 accumulation and the original split-K reduction policy.
+It does not establish full-model logprob repeatability or bitwise equivalence.
 
 ### Retained-rank row operators
 

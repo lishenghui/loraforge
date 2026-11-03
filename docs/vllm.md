@@ -124,3 +124,20 @@ The correction rounds at the two native expansion boundaries described above.
 Four exact cancellation regressions independently exercise intermediate and
 delta rounding in FP16/BF16. GPU and repeated real-model validation of this
 correction are recorded separately from the preceding pre-correction runs.
+
+L40S job `7545856` tested correction commit `05bfcfd`: all 31 GPU cases passed
+in 14.99 seconds, including the four new rounding regressions, graph replay
+and `torch.compile`. CPU tests passed 130 cases. Ruff, wheel/sdist builds and
+independent wheel and rebuilt-sdist installations passed (53 tests each,
+6 optional-dependency modules skipped).
+
+The subsequent real-model diagnostic did **not** meet its 0.05 selected-logprob
+gate. In the controlled serial run (`7545871`, one sequence at a time, async
+scheduling and prefix caching disabled, three repetitions per backend), greedy
+tokens matched throughout. Native vLLM itself varied by up to 0.07822 for Qwen
+and 0.12439 for Llama across repetitions; the library varied by 0.06134 and
+0.18750. Cross-backend differences were 0.06133 and 0.18745. Thus the low-level
+rounding regression is fixed, but strict full-model logprob equivalence remains
+unestablished. These diagnostic failures are retained; they are not reported
+as successful model acceptance. The paper's serving protocol has different
+gates and does not require greedy-text repeatability.
