@@ -260,3 +260,21 @@ different per-slice tensor ranks. No vLLM loader or kernel implementation is
 copied. The bridge uses the maintained PEFT validator and preserves per-module
 rank and scaling before native packing; native caching and LRU stay in place.
 The supported surface is intentionally dense linear, unmapped TP=1 adapters.
+
+### Retained-rank vLLM bridge and cadence scheduler
+
+`integrations/vllm_rows.py`, `_vllm_row_ops.py` and `vllm_cadence.py` are new
+integration code. They call the maintained RowExpand/shrink and the installed
+vLLM 0.26.0 native kernels; no vLLM implementation is copied. The compact
+fleet/slot layout follows the previously recorded probe `fast.py` design,
+using separate vLLM projection slices. Native shrink is rank-bucket bounded;
+large-rank expansion remains native. The scheduler uses vLLM's native prefill
+throttle and preserves its queues while holding new admissions.
+
+The public probe dispatch table at
+`tools/llm_fleet/experiments/mixed85_colocated_20261028/mixed85-lowrates-20261028-v1/dispatch-table.json`
+is source evidence for externally supplied decode shrink thresholds. Experiment
+files are not imported into the library. The paper's frozen vLLM runner/client/
+scheduler files are not present in that repository's public main branch. This
+bridge reconstructs their documented contracts; source-byte identity and the
+frozen vLLM-specific policy cannot be established from available evidence.

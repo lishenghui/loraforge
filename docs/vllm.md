@@ -182,3 +182,32 @@ was 1:36. These were eager native-kernel runs with the new loader; they establis
 loading/slot integrity, not compact execution, throughput, simultaneous memory
 fit, full-model logprob parity or Figure 12 completion. The earlier strict
 logprob diagnostic remains failed and is not superseded by these checks.
+
+## Retained-rank bridge (validation in progress)
+
+Set `LORAFORGE_VLLM_ROWS` to a JSON config path containing `adapters` (integer
+IDs encoded as JSON keys mapped to immutable local paths),
+`decode_shrink_max_tokens` (explicit packed-projection thresholds), and
+`max_adapter_bytes` (native A/B plus compact device storage ceiling). Enable the
+existing plugin and leave the padded backend disabled. Installation enables the
+pattern-aware loader, freezes fleet content hashes, creates per-slice compact B,
+and connects native activation/deactivation to fixed-address rank/offset tables.
+Native dummy profiling adapters use disabled compact metadata. Different adapter
+content under a frozen identity is rejected. TP/sharding, non-BF16 and auxiliary
+LoRA streams are unsupported.
+
+Framework execution uses `CompactBStore.ordered_view()`: native pool ordering
+also orders compact bindings, device metadata and graph replay. The model manager
+keeps owners alive. Standalone callers should normally use read leases instead.
+The custom op keeps route/rank decisions on the GPU; native CPU specialization
+flags only set launch dimensions. Native shrink processes rank buckets; custom
+shrink follows the explicit decode policy. RowExpand handles decode ranks <=64
+and prefill ranks <=16. Remaining expansions use native kernels.
+
+`loraforge.integrations.vllm_cadence.FourDecodeScheduler` is an async scheduler
+class supplied through vLLM's `scheduler_cls`. It holds admissions and partial
+prefills for four nonempty decode steps after prefill, while runnable decode
+work exists. Release steps use native mixed batching. Optional
+`LORAFORGE_CADENCE_AUDIT` writes counters to a caller-selected file. The original
+frozen scheduler source was unavailable; this is a protocol reconstruction.
+Full-model bridge, cadence and throughput validation are pending.
