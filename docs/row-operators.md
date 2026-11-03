@@ -112,9 +112,15 @@ CPU-side native compilation and extension loading succeeded with GCC 13.3.0 and
 CUDA 12.6.20 for both `sm_89` and `sm_90` (`TORCH_CUDA_ARCH_LIST="8.9;9.0"`,
 `MAX_JOBS=2`). No GPU kernel was executed by this build check.
 
-Pelle H100 job `7545404` is queued for the command above and the example, using
+Pelle H100 job `7545414` is queued for the command above and the example, using
 one H100, four CPU cores, 16 GiB host RAM and a 15-minute limit. The environment
 is Python 3.12.3, PyTorch 2.7.1+cu126 and CUDA toolkit 12.6.20. Immediate H100
 and L40S allocation attempts found no free GPUs; neither ran numerical tests.
 GPU validation remains pending. No serving or token/logprob parity claim follows
 from these operator tests, even after they pass.
+
+The queued job imports and tests a detached snapshot of commit `0462e12`, so later
+checkout changes cannot change the tested implementation. It replaces queued
+job `7545404`, which was canceled before running to freeze the source revision.
+JUnit output records hardware/runtime versions and the three operator source
+hashes. Logs and XML are under `~/.cache/loraforge-row-validation/` on Pelle.

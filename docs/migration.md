@@ -172,7 +172,7 @@ BF16 `row_shrink` and `row_expand` tensor operators from probe's CUDA/HIP
 `fast_decode.cu`. Source identity and intentional wrapper/launch changes are
 recorded in provenance. The library contains no copied experiment tree.
 
-CPU and packaging checks pass. H100 validation job `7545404` is queued; numerical
+CPU and packaging checks pass. H100 validation job `7545414` is queued; numerical
 GPU support is not yet established. See [row operators](row-operators.md) for
 contracts, commands, references and the pending hardware gate. Compact B
 ownership, vLLM rank-aware loading/eviction, framework custom-op registration,
