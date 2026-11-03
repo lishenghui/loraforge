@@ -112,15 +112,23 @@ CPU-side native compilation and extension loading succeeded with GCC 13.3.0 and
 CUDA 12.6.20 for both `sm_89` and `sm_90` (`TORCH_CUDA_ARCH_LIST="8.9;9.0"`,
 `MAX_JOBS=2`). No GPU kernel was executed by this build check.
 
-Pelle H100 job `7545414` is queued for the command above and the example, using
-one H100, four CPU cores, 16 GiB host RAM and a 15-minute limit. The environment
-is Python 3.12.3, PyTorch 2.7.1+cu126 and CUDA toolkit 12.6.20. Immediate H100
-and L40S allocation attempts found no free GPUs; neither ran numerical tests.
-GPU validation remains pending. No serving or token/logprob parity claim follows
-from these operator tests, even after they pass.
+Pelle job `7545737` completed on 2026-11-03 using two L40S GPUs on `p203`,
+driver 615.71.09, four CPU cores and 32 GiB host RAM. Python was 3.12.3.
+All 13 row-operator tests passed with PyTorch 2.7.1+cu126 / CUDA toolkit 12.6.20
+(106.53 seconds). They passed again with PyTorch 2.11.0+cu130 / CUDA toolkit
+13.0.2, together with all 27 existing padded-vLLM tests: 40 passed in 139.36
+seconds. The example succeeded in both environments. The two-GPU device guard
+executed; no row tests were skipped. The second suite emitted 14 framework
+deprecation warnings. Total Slurm elapsed time was 4:22.
 
-The queued job imports and tests a detached snapshot of commit `0462e12`, so later
-checkout changes cannot change the tested implementation. It replaces queued
-job `7545404`, which was canceled before running to freeze the source revision.
-JUnit output records hardware/runtime versions and the three operator source
-hashes. Logs and XML are under `~/.cache/loraforge-row-validation/` on Pelle.
+The job imported and tested a detached snapshot of commit `0462e12`, so later
+checkout changes could not change the tested implementation. JUnit records
+hardware/runtime versions and the three operator source hashes. Logs and XML
+are under `~/.cache/loraforge-row-validation/` on Pelle: `l40s-7545737.log`,
+`l40s-cu126.xml` and `l40s-cu130.xml`.
+
+The user switched the reproduction target to L40S. H100 job `7545414` was
+canceled while pending; H100/MI250X validation of these row operators remains
+unverified. These L40S checks establish tensor numerics, graph replay and the
+existing padded vLLM dispatch, not a full-model retained-rank integration,
+token/logprob parity, or Figure 12 throughput reproduction.

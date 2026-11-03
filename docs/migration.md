@@ -172,9 +172,11 @@ BF16 `row_shrink` and `row_expand` tensor operators from probe's CUDA/HIP
 `fast_decode.cu`. Source identity and intentional wrapper/launch changes are
 recorded in provenance. The library contains no copied experiment tree.
 
-CPU and packaging checks pass. H100 validation job `7545414` is queued; numerical
-GPU support is not yet established. See [row operators](row-operators.md) for
-contracts, commands, references and the pending hardware gate. Compact B
+CPU and packaging checks pass. Following the user's switch to L40S, job
+`7545737` passed all 13 row tests in each of the CUDA 12.6 and CUDA 13.0
+environments, plus 27 existing padded-vLLM tests in the latter. H100 job
+`7545414` was canceled while pending. See [row operators](row-operators.md) for
+contracts, commands, references and hardware validation scope. Compact B
 ownership, vLLM rank-aware loading/eviction, framework custom-op registration,
 four-decode-step scheduling and the full Figure 12 benchmark remain pending.
 The existing padded vLLM integration is unchanged.

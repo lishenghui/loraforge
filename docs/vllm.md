@@ -102,3 +102,10 @@ After reinstalling the editable distribution to refresh entrypoint metadata,
 a fresh interpreter confirmed native `vllm.plugins.load_general_plugins()`
 discovers and activates this plugin. No model weights were downloaded or
 full-model token/logprob acceptance results produced in this migration.
+
+Pelle L40S job `7545737` subsequently passed all 27 GPU cases on 2026-11-03,
+using Python 3.12.3, PyTorch 2.11.0+cu130, CUDA toolkit 13.0.2 and NVIDIA driver
+615.71.09. The combined suite also ran the 13 retained-rank row-operator cases:
+40 passed in 139.36 seconds, with 14 framework deprecation warnings. This adds
+L40S validation for the same synthetic dispatch, graph and compile coverage;
+full-model serving acceptance and compact retained-rank loading remain pending.
