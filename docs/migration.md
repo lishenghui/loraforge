@@ -492,3 +492,18 @@ accepted by the user. A two-engine eager capacity probe with fixed KV and
 reserved compact-shadow bytes passed. Full retained-rank vLLM dispatch, binding
 the new owner to native activation and graph replay, the cadence scheduler and
 140-point HTTP measurements remain pending. No figure or PR has been produced.
+
+## Retained-rank serving bridge — 2026-11-03
+
+Native activation now binds immutable compact B and rank metadata through the
+optional `vllm_rows` bridge. Native bounded shrink, explicit custom decode
+dispatch, RowExpand/native expand fallback and the four-decode-step scheduler
+are implemented. The frozen paper driver remains unavailable; the scheduler
+and external HTTP runner reconstruct the published protocol, with this
+limitation recorded in provenance.
+
+L40S job `7546161` passed six mixed-rank numerical/graph tests at `da6b674`.
+Job `7546155` passed four separate Qwen/Llama original/compressed model checks
+at `8557560`. CPU checks passed 130 tests; wheel and rebuilt source-archive
+installations each passed 53 dependency-free tests. See the vLLM guide for
+validation scope. These results do not yet constitute the Figure 12 sweep.
