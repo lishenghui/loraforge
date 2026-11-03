@@ -137,6 +137,9 @@ correction are recorded separately from the preceding pre-correction runs.
 L40S job `7545856` tested the correction (original commit `05bfcfd`, whose kernel
 and launcher sources are identical to this change apart from main's metadata-only
 alpha annotations): all 31 GPU cases passed in 14.99 seconds, including the four new rounding regressions, graph replay
+
+L40S job `7545856` tested correction commit `05bfcfd`: all 31 GPU cases passed
+in 14.99 seconds, including the four new rounding regressions, graph replay
 and `torch.compile`. CPU tests passed 130 cases. Ruff, wheel/sdist builds and
 independent wheel and rebuilt-sdist installations passed (53 tests each,
 6 optional-dependency modules skipped).
@@ -158,3 +161,4 @@ using Python 3.12.3, PyTorch 2.11.0+cu130, CUDA toolkit 13.0.2 and NVIDIA driver
 40 passed in 139.36 seconds, with 14 framework deprecation warnings. This adds
 L40S validation for the same synthetic dispatch, graph and compile coverage;
 full-model serving acceptance and compact retained-rank loading remain pending.
+
