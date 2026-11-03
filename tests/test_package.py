@@ -46,6 +46,8 @@ import loraforge.adapters
 import loraforge.ops
 import loraforge.runtime
 import loraforge.compression
+import loraforge.integrations.vllm
+import loraforge.integrations.vllm_loader
 print(json.dumps({'version': loraforge.__version__}))
 """
     result = subprocess.run(

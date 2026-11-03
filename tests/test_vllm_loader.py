@@ -86,6 +86,7 @@ def test_unsupported_dtype(tmp_path):
 def test_loader_registration_and_native_lifecycle(tmp_path, monkeypatch):
     from vllm.lora.request import LoRARequest
     from vllm.lora.worker_manager import WorkerLoRAManager
+    from vllm.model_executor.models.utils import WeightsMapper
 
     from loraforge.integrations import vllm_loader as integration
 
@@ -96,7 +97,11 @@ def test_loader_registration_and_native_lifecycle(tmp_path, monkeypatch):
     integration.install_vllm_adapter_loader()
     integration.install_vllm_adapter_loader()
     manager = SimpleNamespace(
-        model=SimpleNamespace(),
+        model=SimpleNamespace(
+            hf_to_vllm_mapper=WeightsMapper(
+                orig_to_new_stacked={".q_proj": (".qkv_proj", "q")}
+            )
+        ),
         modules={"qkv_proj": SimpleNamespace(tp_size=1)},
         supported_lora_modules={"qkv_proj"},
         packed_modules_mapping={"qkv_proj": ["q_proj", "k_proj", "v_proj"]},
@@ -113,6 +118,12 @@ def test_loader_registration_and_native_lifecycle(tmp_path, monkeypatch):
     assert model.rank == 7 and len(model.loras) == 3
     assert WorkerLoRAManager.add_adapter is activate
     manager.modules["qkv_proj"].tp_size = 2
+    with pytest.raises(ValueError, match="TP=1"):
+        WorkerLoRAManager._load_adapter(worker, request)
+    manager.modules["qkv_proj"].tp_size = 1
+    manager.model.hf_to_vllm_mapper = WeightsMapper(
+        orig_to_new_prefix={"model.": "other."}
+    )
     with pytest.raises(ValueError, match="TP=1"):
         WorkerLoRAManager._load_adapter(worker, request)
     monkeypatch.setattr(WorkerLoRAManager, "_load_adapter", original)
