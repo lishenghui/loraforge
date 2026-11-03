@@ -278,3 +278,9 @@ files are not imported into the library. The paper's frozen vLLM runner/client/
 scheduler files are not present in that repository's public main branch. This
 bridge reconstructs their documented contracts; source-byte identity and the
 frozen vLLM-specific policy cannot be established from available evidence.
+
+The bridge's bounded shrink launch now delegates directly to vLLM 0.26.0's
+`do_shrink_kernel`, using original native strides and a device rank-bucket bound.
+The new launch grid is authored here; the native matmul, rounding and split-K
+reduction remain imported from vLLM. This avoids launching one separate native
+shrink for every possible rank bucket and reduces CUDA graph node memory.
