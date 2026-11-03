@@ -49,12 +49,19 @@ def _operator():
             return
         from vllm.lora.ops.triton_ops.lora_expand_op import _lora_expand
         from vllm.lora.ops.triton_ops.lora_shrink_op import _lora_shrink
+        from vllm.lora.ops.triton_ops.utils import _get_lora_a_ptr, _get_lora_b_ptr
 
         from ._vllm_row_ops import segments
 
         # The native CPU specialization flags fix graph launch dimensions;
         # routing, ranks and offsets remain device tensors across slot reuse.
         with torch.cuda.device(x.device):
+            # Initialize vLLM's pointer/stride cache from the contiguous native
+            # pools. Rank-prefix views retain these exact physical strides;
+            # their smaller logical N/K then bounds native kernel work without
+            # copying weights or replacing the native kernels.
+            _get_lora_a_ptr([a], x.device)
+            _get_lora_b_ptr([b], offset, x.device)
             meta = (routes, sorted_tokens, counts, starts, ids, no_lora, active)
             indptr, segslots, nsegments = segments(counts, starts, ids, x.shape[0])
             width = b.shape[-2]
