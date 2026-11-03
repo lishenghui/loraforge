@@ -416,6 +416,12 @@ CPU and packaging checks pass. The H100 allocation did not run; recovered
 and 2.11.0+cu130. Receipt source hashes match the extraction. See
 [row operators](row-operators.md) and [the validation record](row-validation-l40s.json)
 for contracts, commands, source comparisons and hardware scope. Compact B
+
+CPU and packaging checks pass. Following the user's switch to L40S, job
+`7545737` passed all 13 row tests in each of the CUDA 12.6 and CUDA 13.0
+environments, plus 27 existing padded-vLLM tests in the latter. H100 job
+`7545414` was canceled while pending. See [row operators](row-operators.md) for
+contracts, commands, references and hardware validation scope. Compact B
 ownership, vLLM rank-aware loading/eviction, framework custom-op registration,
 four-decode-step scheduling and the full Figure 12 benchmark remain pending.
 The existing padded vLLM integration is unchanged.
