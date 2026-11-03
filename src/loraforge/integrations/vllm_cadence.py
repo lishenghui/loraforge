@@ -84,7 +84,9 @@ def _scheduler_class():
             elif held:
                 self._lf_audit["empty_held_steps"] += 1
             self._lf_audit["steps"] += 1
-            if self._lf_trace is not None:
+            if self._lf_trace is not None and (
+                self._lf_audit["steps"] % 128 == 1 or not scheduled
+            ):
                 record = dict(
                     self._lf_audit,
                     remaining=self._lf_remaining,
