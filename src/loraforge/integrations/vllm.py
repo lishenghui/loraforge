@@ -150,6 +150,20 @@ def install_vllm_backend(*, tokens_per_lora: int = 4) -> None:
 )
 def register() -> None:
     """vllm.general_plugins entrypoint; inert unless explicitly enabled."""
+    if os.environ.get("LORAFORGE_VLLM_ROWS"):
+        import json
+        from pathlib import Path
+
+        from .vllm_rows import install_vllm_rows
+
+        if os.environ.get("LORAFORGE_VLLM") == "1":
+            raise RuntimeError("choose one LoRAForge execution backend")
+        config = json.loads(Path(os.environ["LORAFORGE_VLLM_ROWS"]).read_text())
+        install_vllm_rows(
+            adapters={int(k): v for k, v in config["adapters"].items()},
+            decode_shrink_max_tokens=config["decode_shrink_max_tokens"],
+            max_adapter_bytes=config["max_adapter_bytes"],
+        )
     if os.environ.get("LORAFORGE_VLLM_LOADER") == "1":
         from .vllm_loader import install_vllm_adapter_loader
 

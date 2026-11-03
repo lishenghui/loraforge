@@ -53,7 +53,9 @@ def load_vllm_adapter(directory, *, adapter_id, max_rank, dtype, expected_module
         loras[module.name] = LoRALayerWeights(
             module.name, module.rank, module.alpha, a, b, scaling=module.scaling
         )
-    return LoRAModel(adapter_id, max(m.rank for m in adapter.modules), loras)
+    model = LoRAModel(adapter_id, max(m.rank for m in adapter.modules), loras)
+    model.loraforge_source_sha256 = adapter.source_sha256
+    return model
 
 
 def install_vllm_adapter_loader():

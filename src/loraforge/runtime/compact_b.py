@@ -155,3 +155,14 @@ class CompactBStore:
                 for tensor in vars(self._view).values():
                     tensor.record_stream(stream)
                 self._readers -= 1
+
+    def ordered_view(self):
+        """Expose fixed buffers to a framework that owns all execution ordering.
+
+        Unlike borrow(), this does not track readers. The caller must order
+        every bind before reads and every read before the next bind, including
+        graph replay, exactly as for its native mutable adapter pool. Keep this
+        owner alive until all executions/graphs finish. Do not mix this mode
+        with concurrent borrow() readers. Intended for framework integrations.
+        """
+        return self._view
