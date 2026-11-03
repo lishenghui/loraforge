@@ -12,11 +12,16 @@ The optional `integrations.vllm` module activates a pinned vLLM 0.26.0 linear
 decode replacement. Framework-independent padded-slot kernels live in
 `ops/vllm_gemv.py` and `ops/_vllm_gemv_kernels.py`; serving imports remain lazy.
 See [the vLLM contract](vllm.md) for dispatch, ownership and validation limits.
+The independent opt-in `integrations.vllm_loader` bridge preserves per-module
+PEFT rank/alpha patterns while using native dense TP=1 packing and LRU slots.
 
 `ops.row_shrink` and `ops.row_expand` separately provide BF16 retained-rank
 tensor operators with a compact-B layout. They have no serving-framework
 dependency and are not yet wired into vLLM. See [row operators](row-operators.md)
 for the packed layout, device metadata and graph-lifetime contract.
+`runtime.CompactBStore` now owns fixed-address fleet B buckets and stream-ordered
+slot indirection for these operators. Native vLLM activation and graph-runner
+integration with that owner remain pending.
 
 ## Package boundaries
 

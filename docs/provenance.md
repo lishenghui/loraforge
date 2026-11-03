@@ -237,7 +237,7 @@ use and output aliasing. Device metadata values remain a documented caller
 contract, without per-call host synchronization. The launch default uses twice
 the detected SM/CU count rather than the source's AMD-specific 880-block default.
 No environment-variable compiler mutations, global workspaces, pointer registries
-or framework hooks are retained. H100 tests and limits are documented in
+or framework hooks are retained. Hardware validation and limits are documented in
 [row-operators.md](row-operators.md).
 
 ### Compact B ownership and vLLM pattern-aware loading
