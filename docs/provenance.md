@@ -239,3 +239,24 @@ the detected SM/CU count rather than the source's AMD-specific 880-block default
 No environment-variable compiler mutations, global workspaces, pointer registries
 or framework hooks are retained. H100 tests and limits are documented in
 [row-operators.md](row-operators.md).
+
+### Compact B ownership and vLLM pattern-aware loading
+
+`runtime/compact_b.py` is a new implementation of immutable fleet-wide B
+storage, power-of-two rank buckets and fixed-address slot indirection. The
+design was informed by `tools/llm_fleet/sglang_plugin/probe_sglang_gemv/
+compact_store.py` at probe commit `5fd6ae060d106066b306959f9a34b726a281ef4c`.
+No source from that file is copied. Unlike its per-native-slot, max-rank-sized
+shadow and global pointer dictionaries, the maintained owner stores each fleet
+entry once, uses buckets starting at rank one, accounts for alignment and
+metadata, and exposes explicit stream-ordered read leases. It does not install
+SGLang hooks or select a serving dispatch policy.
+
+`integrations/vllm_loader.py` is a new optional bridge to vLLM 0.26.0's
+`LoRAModel` and `LoRALayerWeights` interfaces. Inspection of its `PEFTHelper`,
+worker/model managers and packed linear layers established that the native
+config helper discards rank/alpha patterns while the linear buffers can copy
+different per-slice tensor ranks. No vLLM loader or kernel implementation is
+copied. The bridge uses the maintained PEFT validator and preserves per-module
+rank and scaling before native packing; native caching and LRU stay in place.
+The supported surface is intentionally dense linear, unmapped TP=1 adapters.
