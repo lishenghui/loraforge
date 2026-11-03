@@ -17,7 +17,13 @@ def test_distribution_metadata_and_package_data():
     assert loraforge.__version__ == metadata.version("loraforge")
     assert resources.files("loraforge").joinpath("py.typed").is_file()
     native = resources.files("loraforge.ops").joinpath("csrc")
-    for name in ("bindings.cpp", "tsqr_full.cu", "tsqr_wide.cu", "jacobi_eigh.cu"):
+    for name in (
+        "bindings.cpp",
+        "tsqr_full.cu",
+        "tsqr_wide.cu",
+        "jacobi_eigh.cu",
+        "lora_rows.cu",
+    ):
         assert native.joinpath(name).is_file()
 
 
