@@ -81,12 +81,19 @@ def install_vllm_adapter_loader():
         def load(self, request):
             manager = self._adapter_manager
             model = manager.model
+            mapper = getattr(model, "hf_to_vllm_mapper", None)
+            # Qwen/Llama declare QKV and gate/up fusion mappings. Native LoRA
+            # loading removes those before packing its own per-slice weights.
+            # Accept that identity remainder; genuine renames stay unsupported.
+            mapped = mapper is not None and any(
+                vars(mapper.get_unstacked_mapper()).values()
+            )
             if (
                 request.tensorizer_config_dict
                 or request.is_3d_lora_weight
                 or self.lora_config.fully_sharded_loras
                 or manager.moe_ep_load_spec is not None
-                or getattr(model, "hf_to_vllm_mapper", None) is not None
+                or mapped
                 or getattr(model, "lora_skip_prefixes", None)
                 or any(getattr(m, "tp_size", 1) != 1 for m in manager.modules.values())
                 or "experts" in manager.supported_lora_modules

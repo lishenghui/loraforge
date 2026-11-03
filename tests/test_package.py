@@ -71,6 +71,7 @@ import loraforge.integrations.vllm
 import loraforge.ops.vllm_gemv
 import loraforge.ops.lora_rows
 import loraforge.ops._row_extension
+import loraforge.integrations.vllm_loader
 print(json.dumps({'version': loraforge.__version__}))
 """
     result = subprocess.run(
