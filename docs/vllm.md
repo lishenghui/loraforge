@@ -178,3 +178,27 @@ format only. `load_vllm_adapter` can also construct a CPU LoRAModel explicitly;
 it validates each actual module rank against `max_rank` instead of trusting the
 global config rank. This does not install retained-rank RowExpand, alter the
 scheduler or complete Figure 12 integration.
+
+Pattern-loader validation on 2026-11-03: five CPU cases passed in the vLLM
+0.26.0 environment, covering ordinary/rsLoRA patterns, actual-rank limits,
+unsupported dtype, registration conflicts and native fusion-only mappings.
+Pelle L40S job `7545911` passed 10 combined owner/loader tests, including two
+native heterogeneous-rank GPU slice/slot cases (PyTorch 2.11.0+cu130, CUDA
+13.0.2). The main CPU suite passed 130 tests; the vLLM-dependent module was
+skipped in that environment. Ruff checks and wheel/sdist builds passed; fresh
+wheel and sdist installations each passed 53 dependency-free cases with eight
+optional-dependency modules skipped. Import guards cover both integration modules.
+
+After accepting vLLM's Qwen/Llama fusion-only mappings, job `7545921` tested
+snapshot `f52472a` with the two actual base models, separately on one L40S.
+All 85 freshly compressed adapters completed one eight-token request each,
+plus a reload of the first adapter in each family: 87 requests total. Each
+engine had one CPU/GPU LoRA slot, forcing real cache eviction/reload, and
+16,384 KV tokens. Named worker RPCs checked all native active-slot A/B buffers
+exactly against the correctly scaled packed weights, including zero padding
+and inactive embedding/logit buffers: 25,908 Qwen and 16,272 Llama comparisons.
+Observed retained ranks were 1..64 and 1..20 respectively. Slurm elapsed time
+was 1:36. These were eager native-kernel runs with the new loader; they establish
+loading/slot integrity, not compact execution, throughput, simultaneous memory
+fit, full-model logprob parity or Figure 12 completion. The earlier strict
+logprob diagnostic remains failed and is not superseded by these checks.

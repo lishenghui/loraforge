@@ -121,3 +121,12 @@ inside a lease or using escaped views is unsupported. See
 `examples/compact_b.py` and `tests/test_compact_b_gpu.py` for execution, capture,
 rebinding and cross-stream examples. This component is not yet wired to vLLM's
 native slot activation or its graph runner.
+
+Validation on 2026-11-03: Pelle job `7545911` ran the compact B and loader
+suites from snapshot `f48f392` on one L40S, Python 3.12.3, PyTorch 2.11.0+cu130,
+CUDA toolkit 13.0.2 and vLLM 0.26.0. All 10 tests passed in 53 seconds,
+including the three compact B layout/byte-limit, graph-rebinding and cross-stream
+cases; the example also passed. This validates this standalone owner, not a
+vLLM graph integration. The job's subsequent external model driver failed on an
+input-field assumption; that driver failure does not change the test result.
+The corrected real-model validation is recorded in the vLLM guide.

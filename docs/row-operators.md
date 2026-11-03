@@ -81,8 +81,10 @@ adapter registry is used. Autograd is rejected. Concurrent writes to one output
 or concurrent metadata mutation are unsupported.
 
 The existing `GPUAdapterSlots` replaces allocations on load and cannot by itself
-provide this fixed-address graph contract. A compact storage/metadata owner and
-vLLM loading/eviction bridge remain separate migrations. Figure 12 additionally
+provide this fixed-address graph contract. `runtime.CompactBStore` now provides
+a separate fixed-address fleet B owner with stream-ordered slot bindings and
+read leases; see [runtime](runtime.md). Connecting that owner to native vLLM
+activation/eviction and graph replay remains pending. Figure 12 additionally
 requires its scheduling policy, model/adapters, fixed input workload and memory
 accounting. The research results and launchers are not copied into this library.
 
