@@ -162,3 +162,19 @@ using Python 3.12.3, PyTorch 2.11.0+cu130, CUDA toolkit 13.0.2 and NVIDIA driver
 L40S validation for the same synthetic dispatch, graph and compile coverage;
 full-model serving acceptance and compact retained-rank loading remain pending.
 
+## Per-module PEFT loader
+
+`LORAFORGE_VLLM_LOADER=1` enables a separate optional loader through the existing
+general plugin. It can be used with native execution (`LORAFORGE_VLLM=0`) or
+the padded decode backend. It loads local safetensors through the maintained
+PEFT validator, preserving `rank_pattern`, `alpha_pattern` and ordinary/rsLoRA
+scaling. vLLM's normal pack/optimize step folds scaling into B exactly once.
+The native config helper otherwise discards those pattern fields. No on-disk
+padding is added. vLLM still owns its padded GPU pools, CPU cache and LRU policy.
+
+The loader rejects mapped/skipped module names, tensorizer, MoE, tensor
+parallelism and fully sharded LoRA. It supports the library's linear adapter
+format only. `load_vllm_adapter` can also construct a CPU LoRAModel explicitly;
+it validates each actual module rank against `max_rank` instead of trusting the
+global config rank. This does not install retained-rank RowExpand, alter the
+scheduler or complete Figure 12 integration.

@@ -95,3 +95,29 @@ including two new tests exercising each pool device while the other device was
 current. Load/borrow/evict/collect preserved the caller's current device and
 returned correctly placed factors and dense values. See [NVIDIA validation](nvidia.md)
 for the complete 126-pass/1-skip result, environment and limits.
+
+## Fixed-address fleet B shadow
+
+`runtime.CompactBStore(weights, slots, device="cuda:0", max_tensor_bytes=None)`
+accepts CPU BF16 matrices keyed by adapter identity for one linear projection.
+Matrices have a common output width and ranks 1..64. Each is stored once in a
+power-of-two rank bucket, with zero padding and eight-element alignment.
+`tensor_bytes` includes bucket padding, alignment and all device slot metadata;
+add the native A/B pool separately when enforcing a serving memory ceiling.
+Scales are unit values: callers must supply B in the desired scaling convention.
+No A, token-routing workspace or native adapter pool is owned by this class.
+
+`bind(slot, key)` redirects a slot; `bind(slot, None)` disables it without
+releasing fleet storage. It rejects invalid inputs or active readers and queues
+writes after prior readers/writers using events. It performs no host-side GPU
+synchronization. Rebinding is eager only. All device addresses remain stable.
+
+Use `with store.borrow() as view:` to enqueue reads on the current stream.
+The view supplies `b`, `b_offsets`, `b_strides`, `ranks` and `scales` to
+`row_expand`. Treat those tensors as read-only and keep the store alive for the
+whole graph lifetime. Enter borrow before starting capture, capture on that same
+stream, and wrap every replay in a new borrow context. Other-stream enqueueing
+inside a lease or using escaped views is unsupported. See
+`examples/compact_b.py` and `tests/test_compact_b_gpu.py` for execution, capture,
+rebinding and cross-stream examples. This component is not yet wired to vLLM's
+native slot activation or its graph runner.

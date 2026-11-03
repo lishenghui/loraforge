@@ -150,5 +150,9 @@ def install_vllm_backend(*, tokens_per_lora: int = 4) -> None:
 )
 def register() -> None:
     """vllm.general_plugins entrypoint; inert unless explicitly enabled."""
+    if os.environ.get("LORAFORGE_VLLM_LOADER") == "1":
+        from .vllm_loader import install_vllm_adapter_loader
+
+        install_vllm_adapter_loader()
     if os.environ.get("LORAFORGE_VLLM") == "1":
         install_vllm_backend()
