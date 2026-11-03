@@ -200,7 +200,8 @@ Framework execution uses `CompactBStore.ordered_view()`: native pool ordering
 also orders compact bindings, device metadata and graph replay. The model manager
 keeps owners alive. Standalone callers should normally use read leases instead.
 The custom op keeps route/rank decisions on the GPU; native CPU specialization
-flags only set launch dimensions. Native shrink processes rank buckets; custom
+flags only set launch dimensions. A single bounded launch per projection calls
+the native shrink implementation with device rank buckets; custom
 shrink follows the explicit decode policy. RowExpand handles decode ranks <=64
 and prefill ranks <=16. Remaining expansions use native kernels.
 
@@ -210,4 +211,11 @@ prefills for four nonempty decode steps after prefill, while runnable decode
 work exists. Release steps use native mixed batching. Optional
 `LORAFORGE_CADENCE_AUDIT` writes counters to a caller-selected file. The original
 frozen scheduler source was unavailable; this is a protocol reconstruction.
-Full-model bridge, cadence and throughput validation are pending.
+L40S job `7546161` passed all six mixed-rank bridge tests on revision `da6b674`,
+including ranks 1/7/20/64/128, native fallbacks and graph replay after rebinding.
+Job `7546155` passed four separate real-model runs on `8557560`: Qwen and Llama,
+each with original and freshly compressed adapters. Each run checked native and
+compact buffers, graph execution, slot reload and zero cadence violations.
+These checks do not override the earlier strict logprob diagnostic failure or
+establish complete serving numerical parity. The two-engine HTTP smoke and
+140-point sweep are separate acceptance gates; throughput results are pending.

@@ -17,11 +17,13 @@ PEFT rank/alpha patterns while using native dense TP=1 packing and LRU slots.
 
 `ops.row_shrink` and `ops.row_expand` separately provide BF16 retained-rank
 tensor operators with a compact-B layout. They have no serving-framework
-dependency and are not yet wired into vLLM. See [row operators](row-operators.md)
+dependency. The opt-in `integrations.vllm_rows` bridge connects them to native
+vLLM activation and slot reuse. See [row operators](row-operators.md)
 for the packed layout, device metadata and graph-lifetime contract.
 `runtime.CompactBStore` now owns fixed-address fleet B buckets and stream-ordered
-slot indirection for these operators. Native vLLM activation and graph-runner
-integration with that owner remain pending.
+slot indirection for these operators. The optional `vllm_cadence` scheduler
+implements four nonempty decode steps between eligible prefill admissions.
+Full serving reproduction remains separate from component validation.
 
 ## Package boundaries
 
