@@ -33,7 +33,8 @@ def reference(x, a, b, routes, base, *, scale=0.7, offset=0, add=True):
         aa, bb = aa.reshape(4, -1, x.shape[-1]), bb.reshape(4, bb.shape[-2], -1)
         for t, g in enumerate(routes.tolist()):
             if g >= 0:
-                delta = (bb[g].double() @ (aa[g].double() @ x[t].double())) * scale
+                intermediate = ((aa[g].double() @ x[t].double()) * scale).to(bb.dtype)
+                delta = (bb[g].double() @ intermediate.double()).to(bb.dtype).double()
                 result[t, offset : offset + bb.shape[-2]] = delta + (
                     base[t, offset : offset + bb.shape[-2]].double() if add else 0
                 )
@@ -60,6 +61,25 @@ def test_raw_gemv(dtype, rank):
     torch.testing.assert_close(y[routes < 0], before[routes < 0], rtol=0, atol=0)
     torch.testing.assert_close(y[:, :3], before[:, :3], rtol=0, atol=0)
     torch.testing.assert_close(y[:, 54:], before[:, 54:], rtol=0, atol=0)
+
+
+@pytest.mark.parametrize("dtype,mantissa", [(torch.float16, 10), (torch.bfloat16, 7)])
+@pytest.mark.parametrize("stage", ["intermediate", "delta"])
+def test_native_rounding_before_base_addition(dtype, mantissa, stage):
+    # Exact powers of two isolate each rounding boundary independently of
+    # reduction order. Retaining FP32 until the final store leaves a nonzero
+    # cancellation residual, whereas native vLLM produces exactly zero.
+    v = torch.ones((1, 2, 2), dtype=torch.float32, device="cuda")
+    b = torch.zeros((1, 1, 2), dtype=dtype, device="cuda")
+    b[..., 0] = 1
+    if stage == "intermediate":
+        v[..., 0] += 2 ** -(mantissa + 2)
+    else:
+        b[..., 1] = 2 ** -(mantissa + 1)
+    y = torch.full((2, 1), -1, dtype=dtype, device="cuda")
+    routes = torch.tensor([-1, 0], dtype=torch.int32, device="cuda")
+    expand(v, [b], y, routes)
+    torch.testing.assert_close(y, y.new_tensor([[-1], [0]]), rtol=0, atol=0)
 
 
 @pytest.fixture

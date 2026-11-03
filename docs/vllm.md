@@ -50,9 +50,10 @@ the native adapter manager. This migration does not provide compact serving
 allocations or replace the native scheduler/loading/eviction implementation.
 
 The source split-K shrink uses FP32 atomic additions, so summation order is not
-deterministic. Expand retains the FP32 intermediate, multiplies and sums in
-FP32, then casts the final result to the output dtype. Native vLLM matrix-dot
-casts intermediates to the B-weight dtype; bitwise agreement is not promised.
+deterministic. Expand rounds the FP32 intermediate to the B-weight dtype,
+multiplies and sums in FP32, then rounds the delta to B's dtype before adding
+the base output. These boundaries now match native vLLM matrix-dot. Reduction
+order still differs, so bitwise agreement is not promised.
 Operator tolerances cannot establish full-model token/logprob equivalence.
 There is no throughput claim for this extraction.
 
@@ -109,3 +110,17 @@ using Python 3.12.3, PyTorch 2.11.0+cu130, CUDA toolkit 13.0.2 and NVIDIA driver
 40 passed in 139.36 seconds, with 14 framework deprecation warnings. This adds
 L40S validation for the same synthetic dispatch, graph and compile coverage;
 full-model serving acceptance and compact retained-rank loading remain pending.
+
+### Full-model rounding regression
+
+The initial padded GEMV retained FP32 values through both intermediate and
+delta addition. A three-request eager smoke on each real model (two original
+adapters plus a no-adapter route) produced matching greedy tokens but selected
+logprob differences up to 0.07362 for Qwen and 0.125 for Llama, exceeding the
+smoke's 0.05 gate. No-adapter outputs matched exactly. These are diagnostics,
+not Figure 12 measurements.
+
+The correction rounds at the two native expansion boundaries described above.
+Four exact cancellation regressions independently exercise intermediate and
+delta rounding in FP16/BF16. GPU and repeated real-model validation of this
+correction are recorded separately from the preceding pre-correction runs.
