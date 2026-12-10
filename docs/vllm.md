@@ -136,9 +136,7 @@ correction are recorded separately from the preceding pre-correction runs.
 
 L40S job `7545856` tested the correction (original commit `05bfcfd`, whose kernel
 and launcher sources are identical to this change apart from main's metadata-only
-alpha annotations): all 31 GPU cases passed in 14.99 seconds, including the four new rounding regressions, graph replay
-
-L40S job `7545856` tested correction commit `05bfcfd`: all 31 GPU cases passed
+alpha annotations): all 31 GPU cases passed
 in 14.99 seconds, including the four new rounding regressions, graph replay
 and `torch.compile`. CPU tests passed 130 cases. Ruff, wheel/sdist builds and
 independent wheel and rebuilt-sdist installations passed (53 tests each,
@@ -154,13 +152,6 @@ rounding regression is fixed, but strict full-model logprob equivalence remains
 unestablished. These diagnostic failures are retained; they are not reported
 as successful model acceptance. The paper's serving protocol has different
 gates and does not require greedy-text repeatability.
-
-Pelle L40S job `7545737` subsequently passed all 27 GPU cases on 2026-11-03,
-using Python 3.12.3, PyTorch 2.11.0+cu130, CUDA toolkit 13.0.2 and NVIDIA driver
-615.71.09. The combined suite also ran the 13 retained-rank row-operator cases:
-40 passed in 139.36 seconds, with 14 framework deprecation warnings. This adds
-L40S validation for the same synthetic dispatch, graph and compile coverage;
-full-model serving acceptance and compact retained-rank loading remain pending.
 
 ## Per-module PEFT loader
 
