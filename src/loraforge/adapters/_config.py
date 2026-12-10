@@ -8,7 +8,13 @@ _FLAGS = {"use_dora", "use_qalora", "lora_bias"}
 # Some PEFT versions serialize disabled options as JSON null. Restrict this
 # compatibility to observed fields; do not accept arbitrary unknown options.
 _NULLABLE_FLAGS = {"fan_in_fan_out", "use_bdlora"}
-_NULL_CONFIGS = {"kasa_config", "lora_ga_config", "monteclora_config", "velora_config"}
+_NULL_CONFIGS = {
+    "astra_config",
+    "kasa_config",
+    "lora_ga_config",
+    "monteclora_config",
+    "velora_config",
+}
 _EMPTY = {
     "modules_to_save",
     "layer_replication",

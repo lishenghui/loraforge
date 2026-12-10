@@ -441,3 +441,7 @@ validator now accepts only these inactive encodings; active variants and true
 transposed layouts remain rejected. All 85 originals then passed CPU loading.
 The two real-PEFT compatibility roundtrips emit expected older-PEFT warnings
 about ignored inactive newer fields. GPU numerical behavior was not changed.
+
+PEFT 0.22.0 adds a nullable `astra_config` field. Two public Qwen4 adapters
+store it as `null`; the validator now accepts that inactive value and still
+rejects non-null values. Both adapters then passed CPU loading.

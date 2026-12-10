@@ -239,6 +239,7 @@ def test_disabled_newer_peft_options_preserve_outputs(source, tmp_path, use_bdlo
     inactive = {
         "fan_in_fan_out": None,
         "use_bdlora": use_bdlora,
+        "astra_config": None,
         "kasa_config": None,
         "lora_ga_config": None,
         "monteclora_config": None,
@@ -269,7 +270,14 @@ def test_nullable_flags_still_reject_enabled_or_malformed_values(source, field, 
 
 
 @pytest.mark.parametrize(
-    "field", ["kasa_config", "lora_ga_config", "monteclora_config", "velora_config"]
+    "field",
+    [
+        "astra_config",
+        "kasa_config",
+        "lora_ga_config",
+        "monteclora_config",
+        "velora_config",
+    ],
 )
 @pytest.mark.parametrize("value", [{}, {"enabled": True}, False])
 def test_optional_variant_configs_only_accept_null(source, field, value):

@@ -67,6 +67,26 @@ is outside this baseline and must be recorded explicitly if later selected.
 
 ## Code import ledger
 
+### Inactive PEFT 0.22 field found during Qwen4 adapter loading
+
+`adapters/_config.py` additionally accepts `astra_config: null`. PEFT 0.22.0
+declares `astra_config: Optional[AstraConfig] = field(default=None)` in
+[`tuners/lora/config.py`](https://github.com/huggingface/peft/blob/v0.22.0/src/peft/tuners/lora/config.py);
+Astra is active only with `init_lora_weights="astra"`, which the validator
+already rejects. It is the only PEFT 0.22.0 `LoraConfig` field the validator
+did not already know. No upstream implementation or checkpoint is copied. The
+evidence is the original `adapter_config.json` from these public, immutable
+revisions:
+
+| Repository | Revision | Config SHA256 |
+| --- | --- | --- |
+| `jamesarslan/Qwen4-35B-A3B-Pi-Agent-LoRA` | `8c7bd7f57076db42e5ad9b14f41d3978f774b081` | `6b4c91ed7bc0b580b156a794eb825e54425ce137b1d222b9aa4ddc9997598d45` |
+| `wolfiesch/Qwen4-35B-A3B-omp-v3-lora` | `06c6afa80e7f9954ed7d77d15aad0127a3293833` | `1ee1e5a961764ed8bc3341ad25535e32e2916e50a00c1aa94c92cfb6c6faf66f` |
+
+Both store `astra_config: null` with `peft_version` 0.22.0. Non-null values,
+including empty objects, remain rejected. This is CPU file compatibility, not
+GPU or model-serving validation.
+
 ### Inactive PEFT fields found during Figure 12 asset loading
 
 New validation code in `adapters/_config.py` accepts only inactive values of

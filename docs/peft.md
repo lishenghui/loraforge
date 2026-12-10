@@ -6,9 +6,10 @@ Reading and exporting need PyTorch and safetensors, but do not import PEFT,
 Transformers, initialize a GPU, or execute model code. Real PEFT loading is
 tested independently with synthetic models and no network access.
 
-For compatibility with frozen PEFT 0.18–0.21 configs, `fan_in_fan_out` and
-`use_bdlora` may be absent, `false` or `null`. The fields `kasa_config`,
-`lora_ga_config`, `monteclora_config` and `velora_config` may be absent or `null`.
+For compatibility with frozen PEFT 0.18–0.22 configs, `fan_in_fan_out` and
+`use_bdlora` may be absent, `false` or `null`. The fields `astra_config`,
+`kasa_config`, `lora_ga_config`, `monteclora_config` and `velora_config` may be
+absent or `null`.
 These inactive values are preserved on export. Enabled variants, non-null
 variant configs (including empty objects), true transposed layouts and unknown
 fields remain unsupported. Accepting these inactive fields does not add support
