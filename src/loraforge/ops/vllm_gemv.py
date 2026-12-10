@@ -107,8 +107,10 @@ def shrink(x, weights, out, routes, *, scale=1.0):
 def expand(v, weights, y, routes, *, offset=0, add=True):
     """Apply B[route] @ v to output slices in place, with FP32 accumulation.
 
-    Unlike native vLLM matrix-dot, the source GEMV retains FP32 intermediates
-    before multiplying by B. Numerical parity is tolerance-based, not bitwise.
+    Match native vLLM's precision boundaries: round the FP32 intermediate to
+    B's dtype before multiplication, accumulate in FP32, then round the delta
+    to B's dtype before base addition. Reduction order still differs from
+    matrix-dot; numerical parity is tolerance-based, not bitwise.
     Base-route rows and columns outside the slices remain unchanged, even
     for add=False, matching native vLLM's skipped-token behavior.
     """

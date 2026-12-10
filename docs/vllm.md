@@ -49,9 +49,10 @@ the native adapter manager. This migration does not provide compact serving
 allocations or replace the native scheduler/loading/eviction implementation.
 
 The source split-K shrink uses FP32 atomic additions, so summation order is not
-deterministic. Expand retains the FP32 intermediate, multiplies and sums in
-FP32, then casts the final result to the output dtype. Native vLLM matrix-dot
-casts intermediates to the B-weight dtype; bitwise agreement is not promised.
+deterministic. Expand rounds the FP32 intermediate to the B-weight dtype,
+multiplies and sums in FP32, then rounds the delta to B's dtype before adding
+the base output. These boundaries now match native vLLM matrix-dot. Reduction
+order still differs, so bitwise agreement is not promised.
 Operator tolerances cannot establish full-model token/logprob equivalence.
 There is no throughput claim for this extraction.
 
@@ -118,3 +119,36 @@ alongside 13 row tests. Its source-hash properties cover only the row files, so
 it is not an independent hash-attested vLLM implementation record. See
 [row-validation-l40s.json](row-validation-l40s.json) for the receipt and source
 comparison details. Full-model acceptance and throughput remain unmeasured.
+
+### Full-model rounding regression
+
+The initial padded GEMV retained FP32 values through both intermediate and
+delta addition. A three-request eager smoke on each real model (two original
+adapters plus a no-adapter route) produced matching greedy tokens but selected
+logprob differences up to 0.07362 for Qwen and 0.125 for Llama, exceeding the
+smoke's 0.05 gate. No-adapter outputs matched exactly. These are diagnostics,
+not Figure 12 measurements.
+
+The correction rounds at the two native expansion boundaries described above.
+Four exact cancellation regressions independently exercise intermediate and
+delta rounding in FP16/BF16. GPU and repeated real-model validation of this
+correction are recorded separately from the preceding pre-correction runs.
+
+L40S job `7545856` tested the correction (original commit `05bfcfd`, whose kernel
+and launcher sources are identical to this change apart from main's metadata-only
+alpha annotations): all 31 GPU cases passed in 14.99 seconds, including the four new rounding regressions, graph replay
+and `torch.compile`. CPU tests passed 130 cases. Ruff, wheel/sdist builds and
+independent wheel and rebuilt-sdist installations passed (53 tests each,
+6 optional-dependency modules skipped).
+
+The subsequent real-model diagnostic did **not** meet its 0.05 selected-logprob
+gate. In the controlled serial run (`7545871`, one sequence at a time, async
+scheduling and prefix caching disabled, three repetitions per backend), greedy
+tokens matched throughout. Native vLLM itself varied by up to 0.07822 for Qwen
+and 0.12439 for Llama across repetitions; the library varied by 0.06134 and
+0.18750. Cross-backend differences were 0.06133 and 0.18745. Thus the low-level
+rounding regression is fixed, but strict full-model logprob equivalence remains
+unestablished. These diagnostic failures are retained; they are not reported
+as successful model acceptance. The paper's serving protocol has different
+gates and does not require greedy-text repeatability.
+
