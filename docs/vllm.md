@@ -194,7 +194,7 @@ loading/slot integrity, not compact execution, throughput, simultaneous memory
 fit, full-model logprob parity or Figure 12 completion. The earlier strict
 logprob diagnostic remains failed and is not superseded by these checks.
 
-## Retained-rank bridge (validation in progress)
+## Retained-rank bridge
 
 Set `LORAFORGE_VLLM_ROWS` to a JSON config path containing `adapters` (integer
 IDs encoded as JSON keys mapped to immutable local paths),
@@ -237,3 +237,58 @@ again in job `7546233`. A colocated HTTP trial completed the requests for three
 arms but failed its post-measurement GPU factor-check allocation. The external
 probe now compares factors on CPU, and four-arm HTTP acceptance is being rerun;
 that failed attempt is not accepted benchmark data.
+
+### L40S Figure 12 serving reproduction — 2026-11-05
+
+The rerun HTTP acceptance passed: job `7546235` at `222424a` (seed 101,
+16 req/s) completed all 85 requests in each of the warmup, conditioning and
+measurement phases for all four arms, with zero request failures. The first formal sweep (array `7546236`) then passed only 70 of
+140 points: the original-adapter optimized arm ran out of GPU memory during the
+conditioning phase at every point, so it produced no complete comparison and
+is not reported. The second sweep switched every arm to shared active-LoRA-count
+graph cases and PyTorch expandable allocator segments, leaving decode graphs,
+native slot counts, KV, the 4096-token prefill limit and requests unchanged.
+It passed a full-load capacity preflight (`7553685`) and a pilot (`7554539`);
+formal array `7554540` then passed all 140 points and job `7554541` plotted them.
+
+Scope and settings:
+
+- Library snapshot `222424a`; later commits on this branch change documentation
+  only. One NVIDIA L40S with both engines co-resident, 8/8 GiB Qwen/Llama adapter
+  ceilings covering the native pool plus fleet-wide compact B. Python 3.12.3,
+  PyTorch 2.11.0+cu130, Triton 3.6.0, vLLM 0.26.0, Transformers 5.22.1,
+  CUDA 13.0.2, driver 615.71.09 (with a job-local NVML library override for that
+  exact kernel version).
+- Four arms (original native, original optimized, compressed fleet optimized,
+  LoRA-disabled base with matched output lengths), seeds 101-105, offered loads
+  4/8/16/32/48/64/128 req/s, 1700 requests per point. BF16, TP 1, 16,384 context
+  and KV tokens, `max_num_seqs=64`, Triton attention, async scheduler,
+  `FULL_DECODE_ONLY` graphs, no prefix caching, four-decode-step cadence.
+- Gates: all requests complete, prompt-token and arrival hashes match,
+  exact-length base outputs, zero cadence violations. There is no greedy-text or
+  logprob gate; the earlier strict logprob diagnostic failure still stands.
+
+Selected means over five seeds (request throughput in req/s; P99 TPOT in ms):
+
+| Arm | 4 req/s | 32 req/s | 128 req/s | P99 TPOT at 128 |
+| --- | --- | --- | --- | --- |
+| Original, native vLLM | 3.77 | 8.54 | 8.98 | 318 ± 38 |
+| Original, optimized | 3.51 | 7.38 | 8.45 | 205 ± 37 |
+| Compressed fleet, optimized | 3.77 | 8.23 | 8.81 | 383 ± 23 |
+| Base only | 3.89 | 13.31 | 14.59 | 162 ± 16 |
+
+On this hardware the compressed retained-rank fleet stays within about 6% of
+native request throughput at every offered load but does not exceed it, and its
+P99 TPOT is higher than native from 16 req/s upward (383 versus 318 ms at
+128 req/s). The optimized original-adapter arm has the lowest
+adapter P99 TPOT but the highest median TTFT at low and mid load (10.9 s at
+4 req/s and 52.7 s at 32 req/s, versus 0.7 s and 15.9 s for native). These
+results do not reproduce a serving speedup and are not comparable to the
+paper's MI250X GCD, 14/10 GiB ceilings, ROCm stack and frozen vLLM driver;
+the scheduler and dispatch thresholds are reconstructions. Per-point metrics,
+the plotted figure, protocol record and logs are kept with the run outside this
+repository. Their SHA256 values are
+`2e38abbcec47ce8264ea545aea69eb76d66e7f27a97be2fecad561f6c0349fca` for
+`summary.json` and
+`6d5b7a98412c7ddffcf02150924738ca809a7e9c0ae9eb01150f6539559d8563` for
+`per-point-metrics.csv`.

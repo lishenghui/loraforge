@@ -501,3 +501,12 @@ Job `7546155` passed four separate Qwen/Llama original/compressed model checks
 at `8557560`. CPU checks passed 130 tests; wheel and rebuilt source-archive
 installations each passed 53 dependency-free tests. See the vLLM guide for
 validation scope. These results do not yet constitute the Figure 12 sweep.
+
+L40S Figure 12 reproduction — 2026-11-05: the four-arm HTTP acceptance passed
+(`7546235`), and after a first sweep failed on GPU memory in one arm, the
+formal 140-point sweep at `222424a` passed all protocol gates (`7554540`) and
+was plotted (`7554541`). The compressed fleet matched but did not exceed native
+vLLM throughput on one L40S with 8/8 GiB ceilings, and its P99 TPOT was higher
+at high load. See the [vLLM guide](vllm.md) for settings, gates, results and
+the reproduction differences. The earlier strict logprob diagnostic failure is
+unchanged, and no paper-level speedup is claimed.
