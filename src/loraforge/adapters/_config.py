@@ -4,7 +4,11 @@
 import math
 import re
 
-_FLAGS = {"fan_in_fan_out", "use_dora", "use_qalora", "lora_bias"}
+_FLAGS = {"use_dora", "use_qalora", "lora_bias"}
+# Some PEFT versions serialize disabled options as JSON null. Restrict this
+# compatibility to observed fields; do not accept arbitrary unknown options.
+_NULLABLE_FLAGS = {"fan_in_fan_out", "use_bdlora"}
+_NULL_CONFIGS = {"kasa_config", "lora_ga_config", "monteclora_config", "velora_config"}
 _EMPTY = {
     "modules_to_save",
     "layer_replication",
@@ -63,11 +67,19 @@ def _finite(value, name: str) -> float:
 def _config(config: dict) -> None:
     if config.get("peft_type") != "LORA":
         raise ValueError("only PEFT LORA adapters are supported")
-    unknown = config.keys() - (_STANDARD | _FLAGS | _EMPTY)
+    unknown = config.keys() - (
+        _STANDARD | _FLAGS | _EMPTY | _NULLABLE_FLAGS | _NULL_CONFIGS
+    )
     if unknown:
         raise ValueError(f"unsupported configuration fields: {sorted(unknown)}")
     for field in _FLAGS:
         if config.get(field, False) is not False:
+            raise ValueError(f"unsupported LoRA configuration: {field}")
+    for field in _NULLABLE_FLAGS:
+        if config.get(field) is not None and config[field] is not False:
+            raise ValueError(f"unsupported LoRA configuration: {field}")
+    for field in _NULL_CONFIGS:
+        if config.get(field) is not None:
             raise ValueError(f"unsupported LoRA configuration: {field}")
     if not isinstance(config.get("use_rslora", False), bool):
         raise ValueError("use_rslora must be a boolean")

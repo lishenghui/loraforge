@@ -67,6 +67,26 @@ is outside this baseline and must be recorded explicitly if later selected.
 
 ## Code import ledger
 
+### Inactive PEFT fields found during Figure 12 asset loading
+
+New validation code in `adapters/_config.py` accepts only inactive values of
+specific fields found in the hash-matched Qwen50 originals. No upstream
+implementation or checkpoint is copied into the library. The evidence is the
+original `adapter_config.json` from these public, immutable revisions:
+
+| Repository | Revision | Config SHA256 |
+| --- | --- | --- |
+| `illate/qwen3-4b-banking77-lora` | `89419dc0aeb0fdc59cb79d6cca47143caa182a32` | `3443c8f427c372bd798f408428969ad494af634a119a5f38613b956145b05ba8` |
+| `sriram1983007/SRA-RiskGate-4B-LoRA` | `9a42997f528bcab1b6adf17a84314b29790283d5` | `3c926f52a7d21e350cfad81e3209f24dac54a749e8ac995155e48f3ed27fc6f9` |
+| `fnl-es/qwen3-4b-muc4-lora-r16` | `2d3ac04008a333d6d3c1db0ce17990efb00d558e` | `8560abadeddca26d380c1d6fcb5766949b23d7130aec6955b24b9e87d60cf83e` |
+| `skundu42/qwen3-4b-bitext-support-intent-lora` | `183365c450e8f831b31570d3fe27f41dd7be648f` | `f2323b1db2cad994f9f54c7a0e27df3bfac3297cf7e88dd1d7b191ffe900bb1e` |
+| `Laplaces-Red-Devils/vihallu-qwen3-4b-lora` | `7542ca3f3ab10799c27d12d298976eb8c615c1df` | `ef6f2d89811dd24e2ce8d47e33786ab60d3a851112d43c8334438de159db3d29` |
+
+The fourth config has `fan_in_fan_out: null`, not a true transposed layout.
+Synthetic real-PEFT roundtrips independently check unchanged model outputs and
+source/config preservation. Active or malformed values remain rejected. This
+is CPU file compatibility, not GPU or model-serving validation.
+
 ### FlashTSQR tensor extraction
 
 Source: `lishenghui/probe` commit

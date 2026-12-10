@@ -233,6 +233,52 @@ def test_rejects_unsupported_configuration(source, changes):
         load_peft_adapter(directory)
 
 
+@pytest.mark.parametrize("use_bdlora", [None, False])
+def test_disabled_newer_peft_options_preserve_outputs(source, tmp_path, use_bdlora):
+    directory, model, base = source
+    inactive = {
+        "fan_in_fan_out": None,
+        "use_bdlora": use_bdlora,
+        "kasa_config": None,
+        "lora_ga_config": None,
+        "monteclora_config": None,
+        "velora_config": None,
+    }
+    update_config(directory, **inactive)
+    before = (directory / CONFIG).read_bytes()
+    adapter = load_peft_adapter(directory)
+    exported = save_peft_adapter(adapter, tmp_path / "inactive-options")
+    config = json.loads((exported.directory / CONFIG).read_text())
+    assert {key: config[key] for key in inactive} == inactive
+    assert (directory / CONFIG).read_bytes() == before
+    reloaded = peft.PeftModel.from_pretrained(
+        base, exported.directory, autocast_adapter_dtype=False
+    ).eval()
+    with torch.no_grad():
+        x = torch.randn(4, 24)
+        torch.testing.assert_close(reloaded(x), model(x), rtol=1e-5, atol=1e-5)
+
+
+@pytest.mark.parametrize("field", ["fan_in_fan_out", "use_bdlora"])
+@pytest.mark.parametrize("value", [True, 0, "false", {}])
+def test_nullable_flags_still_reject_enabled_or_malformed_values(source, field, value):
+    directory, _, _ = source
+    update_config(directory, **{field: value})
+    with pytest.raises(ValueError, match=field):
+        load_peft_adapter(directory)
+
+
+@pytest.mark.parametrize(
+    "field", ["kasa_config", "lora_ga_config", "monteclora_config", "velora_config"]
+)
+@pytest.mark.parametrize("value", [{}, {"enabled": True}, False])
+def test_optional_variant_configs_only_accept_null(source, field, value):
+    directory, _, _ = source
+    update_config(directory, **{field: value})
+    with pytest.raises(ValueError, match=field):
+        load_peft_adapter(directory)
+
+
 @pytest.mark.parametrize(
     "kind", ["extra", "missing", "shape", "nonfinite", "conv", "named_adapter"]
 )
